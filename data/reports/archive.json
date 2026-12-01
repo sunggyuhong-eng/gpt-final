@@ -2,6 +2,15 @@
   "schema_version": 1,
   "reports": [
     {
+      "id": "2026-12-20261201T143112988875Z",
+      "period": "2026-12",
+      "generated_at": "2026-12-01T14:31:12.988875+00:00",
+      "model": "gpt-5-mini",
+      "json_path": "data/reports/archive/2026-12/2026-12-20261201T143112988875Z.json",
+      "markdown_path": "reports/archive/2026-12/2026-12-20261201T143112988875Z.md",
+      "pdf_path": "reports/archive/2026-12/2026-12-20261201T143112988875Z-game-hiring-summary.pdf"
+    },
+    {
       "id": "2026-11-20261101T043407422076Z",
       "period": "2026-11",
       "generated_at": "2026-11-01T04:34:07.422076+00:00",
