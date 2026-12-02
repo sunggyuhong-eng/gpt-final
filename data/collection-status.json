@@ -1,20 +1,13 @@
 {
-  "started_at": "2026-12-01T23:24:06.781894+09:00",
+  "started_at": "2026-12-03T06:07:58.286321+09:00",
   "sources": [
     {
       "name": "게임잡",
       "status": "success",
-      "count": 1333
-    },
-    {
-      "name": "게임잡 업계뉴스(리포트 전용)",
-      "status": "success",
-      "count": 676
+      "count": 1301
     }
   ],
   "is_sample": false,
-  "finished_at": "2026-12-01T23:30:28.231416+09:00",
-  "success": true,
-  "report_status": "complete",
-  "report_error": null
+  "finished_at": "2026-12-03T06:09:17.935271+09:00",
+  "success": true
 }
