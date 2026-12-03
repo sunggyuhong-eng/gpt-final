@@ -10,6 +10,7 @@ export type Job = {
 
 export type Snapshot = { schema_version:number; period:string; collected_at:string; is_sample:boolean; jobs:Job[] }
 export type History = { is_sample?:boolean; months:{month:string;total_open:number;new_count:number|null;closed_count:number|null}[] }
+export type TalentHistory = { schema_version:number; snapshots:{period:string;collected_at:string;total:number;categories:Record<string,number>;source:string;count_basis:string}[] }
 export type CategoryHistory = {
   is_sample?:boolean;
   taxonomy?:Record<string,string[]>;

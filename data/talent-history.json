@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "snapshots": [
+    {
+      "period": "2026-12",
+      "collected_at": "2026-12-03T11:43:53.514922+09:00",
+      "total": 93436,
+      "categories": {
+        "게임제작": 49538,
+        "사운드·영상제작": 4838,
+        "플랫폼 제작": 2550,
+        "기술지원": 4293,
+        "게임운영·QA": 14782,
+        "사업기획": 5263,
+        "마케팅·미디어": 6057,
+        "영업·영업관리": 1745,
+        "경영지원": 2423,
+        "교육·강의": 1947
+      },
+      "source": "https://www.gamejob.co.kr/Corp/Person/Find",
+      "count_basis": "sum_of_major_categories"
+    }
+  ]
+}

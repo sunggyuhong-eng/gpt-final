@@ -4,19 +4,19 @@ import {
   ArrowUpRight, BarChart3, BriefcaseBusiness, Building2, CalendarDays,
   CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock3, ExternalLink, FileText, LayoutDashboard,
   MapPin, Search, Sparkles, Newspaper, AlertCircle, ShieldCheck, Download, Database,
-  Eye, EyeOff, LockKeyhole, LogOut,
+  Eye, EyeOff, LockKeyhole, LogOut, UsersRound,
 } from 'lucide-react'
-import { loadAll, loadReport } from './data'
+import { loadAll, loadReport, loadTalentHistory, downloadUrl } from './data'
 import { compareSnapshots, companyGroupName, dataQuality } from './analysis'
 import { pageWindow } from './pagination'
-import type { CategoryHistory, CompanyGroups, History, Job, Report, ReportArchive, ReportArchiveEntry, Snapshot, Status } from './types'
+import type { CategoryHistory, CompanyGroups, History, Job, Report, ReportArchive, ReportArchiveEntry, Snapshot, Status, TalentHistory } from './types'
 
-type Data = { snapshot: Snapshot; history: History; categoryHistory: CategoryHistory; report: Report; reportArchive:ReportArchive; status: Status; companyGroups:CompanyGroups; snapshots:Record<string,Snapshot> }
+type Data = { snapshot: Snapshot; history: History; categoryHistory: CategoryHistory; report: Report; reportArchive:ReportArchive; status: Status; companyGroups:CompanyGroups; snapshots:Record<string,Snapshot>; sourceInfo?:{live:boolean;message:string} }
 const nav = [
   ['/', '대시보드', LayoutDashboard], ['/categories', '직무별', BarChart3], ['/companies', '회사별', Building2],
-  ['/reports', '월간 리포트', FileText], ['/quality', '데이터 진단', ShieldCheck],
+  ['/talent', '인재풀', UsersRound], ['/reports', '월간 리포트', FileText], ['/quality', '데이터 진단', ShieldCheck],
 ] as const
-const recruitingDashboardUrl = (import.meta.env.VITE_RECRUITING_DASHBOARD_URL || 'https://sunggyuhong-eng.github.io/dashboard/').trim()
+const recruitingDashboardUrl = new URL(`${import.meta.env.BASE_URL}recruiting.html`, window.location.href.split('#')[0]).href
 const AUTH_KEY = 'kong-recruiting-authenticated'
 const SERVICE_KEY = 'kong-recruiting-service'
 const PASSWORD_HASH = '5acc4f34e4cc64ca45390a50c9f84d960b49639390b75fc5eb46b542a90dac66'
@@ -84,10 +84,12 @@ function TrackerApp({ onChooseService, onLogout }: { onChooseService:()=>void;on
   return <div className="app">
     <Header data={data} onChooseService={onChooseService} onLogout={onLogout} />
     <main>
+      {data.sourceInfo && !data.sourceInfo.live && <div role="status" style={{padding:"12px 16px",marginBottom:16,borderRadius:12,background:"#fff3dc",color:"#704300",fontSize:14}}>{data.sourceInfo.message} · 기준일 {formatDate(data.snapshot.collected_at)}</div>}
       <Routes>
         <Route path="/" element={<Dashboard data={data} />} />
         <Route path="/jobs" element={<Jobs data={data} />} />
         <Route path="/categories" element={<Categories data={data} />} />
+        <Route path="/talent" element={<TalentPool />} />
         <Route path="/companies" element={<Companies data={data} />} />
         <Route path="/reports" element={<Reports data={data} />} />
         <Route path="/quality" element={<DataQuality data={data} />} />
@@ -101,10 +103,29 @@ function TrackerApp({ onChooseService, onLogout }: { onChooseService:()=>void;on
 function Header({ data, onChooseService, onLogout }: { data: Data;onChooseService:()=>void;onLogout:()=>void }) {
   return <header className="topbar"><div className="topbar-inner">
     <NavLink className="brand" to="/"><img src={`${import.meta.env.BASE_URL}kong-studios-logo.png`} alt="KONG STUDIOS" /><span>게임잡 채용 데이터</span></NavLink>
-    <nav className="desktop-nav">{nav.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}{recruitingDashboardUrl && <a className="private-dashboard-link" href={recruitingDashboardUrl} target="_blank" rel="noreferrer">채용 대시보드 <ExternalLink size={12} /></a>}</nav>
+    <nav className="desktop-nav">{nav.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}{recruitingDashboardUrl && <a className="private-dashboard-link" href={recruitingDashboardUrl}>채용 대시보드 <ExternalLink size={12} /></a>}</nav>
     <GlobalSearch />
     <div className="freshness"><i className={data.status.success ? 'ok' : ''} /><span>{formatDate(data.snapshot.collected_at)} 기준</span>{data.snapshot.is_sample && <b>예시</b>}</div><div className="account-actions"><button onClick={onChooseService}>서비스 선택</button><button onClick={onLogout} aria-label="로그아웃"><LogOut size={16} /></button></div>
   </div></header>
+}
+
+function TalentPool() {
+  const [history, setHistory] = useState<TalentHistory|null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => { loadTalentHistory().then(setHistory).catch(() => setError('인재풀 집계가 아직 없습니다. 첫 월간 수집 후 표시됩니다.')) }, [])
+  if (error) return <Empty title="인재풀 집계 대기 중" text={error} />
+  if (!history) return <div className="loader"><span /><b>인재풀 통계를 불러오는 중이에요</b></div>
+  const snapshots = [...history.snapshots].sort((a,b) => a.period.localeCompare(b.period))
+  const current = snapshots.at(-1)
+  if (!current) return <Empty title="인재풀 집계 대기 중" text="첫 월간 수집 후 직무별 이력서 추이가 표시됩니다." />
+  const previous = snapshots.at(-2)
+  const diff = previous ? current.total - previous.total : null
+  const names = Object.keys(current.categories)
+  return <section className="talent-page">
+    <header className="talent-header"><span>GAMEJOB TALENT POOL</span><h1>인재풀 월간 추이</h1><p>게임잡 인재검색에 표시된 10개 직무 대분류의 이력서 건수를 매월 같은 기준으로 기록합니다.</p></header>
+    <div className="talent-overview"><div><span>{current.period} · 직무별 이력서 건수 합계</span><strong>{current.total.toLocaleString()}<small>건</small></strong><p>{previous ? `${previous.period} 대비 ${diff! >= 0 ? '+' : ''}${diff!.toLocaleString()}건` : '첫 기록 · 다음 달부터 전월 대비 표시'}</p></div><div><span>집계 기준</span><b>{names.length}개 직무 대분류</b><p>복수 직무 등록은 중복 계산될 수 있습니다. 개인별 고유 이력서 수와 다릅니다.</p><a href={current.source} target="_blank" rel="noreferrer">게임잡 인재검색 <ArrowUpRight size={15} /></a></div></div>
+    <div className="talent-grid"><section><h2>직무별 이력서</h2><div className="talent-table"><div className="talent-row head"><span>직무</span><span>이번 달</span><span>전월 대비</span></div>{names.map(name => { const change = previous ? current.categories[name] - (previous.categories[name] || 0) : null;return <div className="talent-row" key={name}><b>{name}</b><strong>{current.categories[name].toLocaleString()}</strong><span>{change === null ? '첫 기록' : `${change >= 0 ? '+' : ''}${change.toLocaleString()}`}</span></div> })}</div></section><section><h2>월별 기록</h2><div className="talent-months">{snapshots.slice().reverse().map((item,index) => { const prior=snapshots[snapshots.length-index-2];const delta=prior?item.total-prior.total:null;return <div key={item.period}><b>{item.period}</b><strong>{item.total.toLocaleString()}건</strong><span>{delta===null?'기준 월':`${delta>=0?'+':''}${delta.toLocaleString()}건`}</span></div> })}</div></section></div>
+  </section>
 }
 
 function GlobalSearch() {
@@ -116,7 +137,7 @@ function GlobalSearch() {
 }
 
 function MobileNav() {
-  return <nav className={`mobile-nav${recruitingDashboardUrl ? ' with-private' : ''}`}>{nav.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon size={20} /><span>{label}</span></NavLink>)}{recruitingDashboardUrl && <a href={recruitingDashboardUrl} target="_blank" rel="noreferrer"><Database size={20} /><span>채용 대시보드</span></a>}</nav>
+  return <nav className={`mobile-nav${recruitingDashboardUrl ? ' with-private' : ''}`}>{nav.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon size={20} /><span>{label}</span></NavLink>)}{recruitingDashboardUrl && <a href={recruitingDashboardUrl}><Database size={20} /><span>채용 대시보드</span></a>}</nav>
 }
 
 function Dashboard({ data }: { data: Data }) {
@@ -332,10 +353,9 @@ function Reports({ data }: { data: Data }) {
     <ReportArchivePicker entries={archiveEntries} selected={selectedEntry?.id || ''} onSelect={selectArchive} />
     {archiveError && <div className="status-strip warning">{archiveError}</div>}
     {viewingArchive ? <div className="archive-viewing"><div><FileText size={18} /><span><b>{report.period.replace('-', '년 ')}월 저장 리포트</b><small>{formatDateTime(report.generated_at || '')} 생성본을 보고 있습니다.</small></span></div><button onClick={() => selectArchive(null)}>최신 리포트로 돌아가기</button></div> : <ComparisonControl periods={periods} baseline={baseline} current={current} setBaseline={setBaseline} setCurrent={setCurrent} />}
-    <div className="report-hero"><div><FileText size={28} /><span>{viewingArchive ? '저장된 리포트' : !officialPair ? '선택 기간 통계 비교' : hasReportContent ? '분석 완료' : report.status === 'complete' ? '생성 결과 확인 필요' : '통계 공개 · 해설 준비 중'}</span><h2>{current.replace('-', '년 ')}월<br />게임업계 채용 리포트</h2><p>{analysis?.outlook || `${baseline} → ${current} 채용 변화를 비교합니다.`}</p>{officialPair && report.generated_at && <small className="report-generated">GPT 생성 {formatDateTime(report.generated_at)}</small>}</div><div className="report-downloads">{officialPair && report.pdf_path && <a className="primary-button" href={report.pdf_path} download><Download size={17} /> PDF 요약본</a>}{officialPair && markdownPath && <a className="outline-button light" href={markdownPath} download>Markdown <ArrowUpRight size={16} /></a>}</div></div>
+    <div className="report-hero"><div><FileText size={28} /><span>{viewingArchive ? '저장된 리포트' : !officialPair ? '선택 기간 통계 비교' : hasReportContent ? '분석 완료' : report.status === 'complete' ? '생성 결과 확인 필요' : '통계 공개 · 해설 준비 중'}</span><h2>{current.replace('-', '년 ')}월<br />게임업계 채용 리포트</h2><p>{analysis?.outlook || `${baseline} → ${current} 채용 변화를 비교합니다.`}</p>{officialPair && report.generated_at && <small className="report-generated">GPT 생성 {formatDateTime(report.generated_at)}</small>}</div><div className="report-downloads">{officialPair && report.pdf_path && <a className="primary-button" href={downloadUrl(report.pdf_path)} download><Download size={17} /> PDF 요약본</a>}{officialPair && markdownPath && <a className="outline-button light" href={downloadUrl(markdownPath)} download>Markdown <ArrowUpRight size={16} /></a>}</div></div>
     {report.is_sample && <div className="status-strip warning">화면 검증용 예시 리포트입니다.</div>}
-    {officialPair && report.status === 'failed' && <div className="status-strip warning">이번 달 통계는 갱신됐지만 GPT 해설 생성에 실패했습니다. Actions의 Generate GPT Report - OpenAI를 실행해 해설과 PDF만 다시 생성할 수 있습니다.</div>}
-    {!analysis && officialPair && report.status !== 'failed' && <ReportGenerationProgress report={report} />}
+    {!analysis && officialPair && <ReportGenerationProgress report={report} />}
     {!officialPair && <div className="data-warning"><AlertCircle size={20} /><div><b>선택한 기간은 통계 비교 모드입니다.</b><p>GPT 시장 해설과 PDF 요약본은 최신 공식 비교 기간인 {report.comparison_label || `${report.baseline_period} → ${report.current_period}`}에만 제공됩니다.</p></div></div>}
     <MarketChangeStory stats={stats} analysis={analysis} />
     {hasLegacyReport && <div className="data-warning"><AlertCircle size={20} /><div><b>이전 형식의 해설이 저장되어 있습니다.</b><p>새로운 변화 중심 리포트를 보려면 Generate GPT Report - OpenAI를 한 번 실행해 주세요.</p></div></div>}
@@ -355,7 +375,7 @@ function ReportArchivePicker({ entries, selected, onSelect }: {entries:ReportArc
   return <section className="report-archive"><header><div><span>REPORT ARCHIVE</span><h2>저장된 월간 리포트</h2><p>같은 달에 다시 생성한 리포트와 PDF도 생성 시각별로 보존됩니다.</p></div><b>{entries.length}개</b></header><div className="archive-list">{entries.map(entry => {
     const version = (monthVersions.get(entry.period) || 0) + 1
     monthVersions.set(entry.period, version)
-    return <article className={selected === entry.id ? 'active' : ''} key={entry.id}><div><span>{entry.period.replace('-', '년 ')}월</span>{version > 1 && <em>이전 생성본</em>}</div><h3>{formatDateTime(entry.generated_at)}</h3><small>{entry.model || '생성 모델 정보 없음'}</small><footer><button onClick={() => onSelect(entry)}>리포트 보기</button>{entry.pdf_path && <a href={entry.pdf_path} download><Download size={13} /> PDF</a>}</footer></article>
+    return <article className={selected === entry.id ? 'active' : ''} key={entry.id}><div><span>{entry.period.replace('-', '년 ')}월</span>{version > 1 && <em>이전 생성본</em>}</div><h3>{formatDateTime(entry.generated_at)}</h3><small>{entry.model || '생성 모델 정보 없음'}</small><footer><button onClick={() => onSelect(entry)}>리포트 보기</button>{entry.pdf_path && <a href={downloadUrl(entry.pdf_path)} download><Download size={13} /> PDF</a>}</footer></article>
   })}</div></section>
 }
 
@@ -364,12 +384,8 @@ function ReportGenerationProgress({ report }: { report:Report }) {
   useEffect(() => {
     let cancelled = false
     let timer:number | undefined
-    const reportUrl = new URL('data/reports/latest.json', window.location.href.split('#')[0])
     const checkPublishedReport = async () => {
-      reportUrl.searchParams.set('v', Date.now().toString())
-      const response = await fetch(reportUrl, { cache:'no-store' })
-      if (!response.ok) return false
-      const latest = await response.json() as Report
+      const latest = await loadReport('data/reports/latest.json')
       if (latest.status === 'complete' && latest.analysis && latest.generated_at !== report.generated_at) {
         if (!cancelled) window.location.reload()
         return true
