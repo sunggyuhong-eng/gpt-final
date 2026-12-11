@@ -1,13 +1,13 @@
 {
-  "started_at": "2026-12-10T23:07:21.856529+09:00",
+  "started_at": "2026-12-11T23:38:19.241113+09:00",
   "sources": [
     {
       "name": "게임잡",
       "status": "success",
-      "count": 1296
+      "count": 1276
     }
   ],
   "is_sample": false,
-  "finished_at": "2026-12-10T23:08:45.974578+09:00",
+  "finished_at": "2026-12-11T23:39:38.559740+09:00",
   "success": true
 }
