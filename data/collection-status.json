@@ -1,13 +1,14 @@
 {
-  "started_at": "2026-12-16T04:19:04.661039+09:00",
+  "started_at": "2026-12-16T20:38:28.804988+09:00",
   "sources": [
     {
       "name": "게임잡",
       "status": "success",
-      "count": 1265
+      "count": 1289
     }
   ],
   "is_sample": false,
-  "finished_at": "2026-12-16T04:20:27.432053+09:00",
-  "success": true
+  "finished_at": "2026-12-16T20:39:53.224690+09:00",
+  "success": true,
+  "message": "오늘 스냅샷이 이미 존재하여 건너뛰었습니다. force=true로 재수집할 수 있습니다."
 }
